@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import placeholder from '@/public/call-placeholder.jpg'
 
-export default function CallPage() {
+export default function CallPageClient() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const user = searchParams.get('user') || 'User'
@@ -38,14 +38,16 @@ export default function CallPage() {
   }, [status])
 
   useEffect(() => {
-    let interval: number
+    let interval: number | undefined
     if (status === 'Ringing') {
-      interval = window.setInterval(() => {
-        setRingingAnimation((prev) => !prev)
-      }, 500)
+      interval = window.setInterval(
+        () => setRingingAnimation((prev) => !prev),
+        500
+      )
     }
     return () => {
       if (interval) clearInterval(interval)
+      setRingingAnimation(false)
     }
   }, [status])
 
@@ -87,7 +89,11 @@ export default function CallPage() {
 
       <div className="relative flex flex-1 items-center justify-center bg-gray-950">
         <div
-          className={`relative h-full w-full overflow-hidden transition-all duration-700 ${status === 'Ringing' && ringingAnimation ? 'scale-105 blur-sm' : 'scale-100'}`}
+          className={`relative h-full w-full overflow-hidden transition-all duration-700 ${
+            status === 'Ringing' && ringingAnimation
+              ? 'scale-105 blur-sm'
+              : 'scale-100'
+          }`}
         >
           {status === 'Connected' && isVideoOn ? (
             <Image
@@ -135,7 +141,11 @@ export default function CallPage() {
                 <>
                   <button
                     onClick={() => setIsMuted(!isMuted)}
-                    className={`rounded-full border p-4 transition-all ${isMuted ? 'border-white bg-white text-black' : 'border-white/20 bg-white/10 hover:bg-white/20'}`}
+                    className={`rounded-full border p-4 transition-all ${
+                      isMuted
+                        ? 'border-white bg-white text-black'
+                        : 'border-white/20 bg-white/10 hover:bg-white/20'
+                    }`}
                   >
                     {isMuted ? (
                       <MicOff className="h-6 w-6" />
@@ -146,7 +156,11 @@ export default function CallPage() {
 
                   <button
                     onClick={() => setIsVideoOn(!isVideoOn)}
-                    className={`rounded-full border p-4 transition-all ${!isVideoOn ? 'border-white bg-white text-black' : 'border-white/20 bg-white/10 hover:bg-white/20'}`}
+                    className={`rounded-full border p-4 transition-all ${
+                      !isVideoOn
+                        ? 'border-white bg-white text-black'
+                        : 'border-white/20 bg-white/10 hover:bg-white/20'
+                    }`}
                   >
                     {!isVideoOn ? (
                       <VideoOff className="h-6 w-6" />

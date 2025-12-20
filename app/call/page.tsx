@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Image from 'next/image'
 import {
@@ -17,7 +17,8 @@ import {
 } from 'lucide-react'
 import placeholder from '@/public/call-placeholder.jpg'
 
-export default function CallPageClient() {
+// 1. Separate the logic into a Client Component
+function CallPageClient() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const user = searchParams.get('user') || 'User'
@@ -30,7 +31,6 @@ export default function CallPageClient() {
   const [timer, setTimer] = useState(0)
   const [ringingAnimation, setRingingAnimation] = useState(false)
 
-  // Auto-connect after ringing
   useEffect(() => {
     if (status === 'Ringing') {
       const timeout = setTimeout(() => setStatus('Connected'), 3000)
@@ -38,7 +38,6 @@ export default function CallPageClient() {
     }
   }, [status])
 
-  // Ringing animation
   useEffect(() => {
     let interval: number | undefined
     if (status === 'Ringing') {
@@ -53,7 +52,6 @@ export default function CallPageClient() {
     }
   }, [status])
 
-  // Timer for connected call
   useEffect(() => {
     let interval: NodeJS.Timeout
     if (status === 'Connected') {
@@ -119,14 +117,13 @@ export default function CallPageClient() {
             </div>
           )}
 
-          {/* Small overlay */}
           <div className="absolute top-24 right-6 z-20 h-44 w-32 overflow-hidden rounded-2xl border border-white/20 bg-gray-800 shadow-2xl">
             <div className="flex h-full w-full items-center justify-center bg-gray-700">
               <User className="h-6 w-6 text-gray-500" />
             </div>
           </div>
 
-          {/* Controls */}
+          {/* Controls Overlay */}
           <div className="absolute bottom-10 left-0 z-40 flex w-full flex-col items-center justify-center gap-6">
             {status === 'Connected' && (
               <div className="rounded-full border border-white/10 bg-black/40 px-4 py-1 font-mono text-sm backdrop-blur-md">
@@ -196,5 +193,19 @@ export default function CallPageClient() {
         </div>
       </div>
     </div>
+  )
+}
+
+export default function CallPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex h-screen items-center justify-center bg-black text-white">
+          <p className="animate-pulse">Loading Call Interface...</p>
+        </div>
+      }
+    >
+      <CallPageClient />
+    </Suspense>
   )
 }

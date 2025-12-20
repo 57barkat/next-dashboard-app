@@ -30,6 +30,7 @@ export default function CallPageClient() {
   const [timer, setTimer] = useState(0)
   const [ringingAnimation, setRingingAnimation] = useState(false)
 
+  // Auto-connect after ringing
   useEffect(() => {
     if (status === 'Ringing') {
       const timeout = setTimeout(() => setStatus('Connected'), 3000)
@@ -37,6 +38,7 @@ export default function CallPageClient() {
     }
   }, [status])
 
+  // Ringing animation
   useEffect(() => {
     let interval: number | undefined
     if (status === 'Ringing') {
@@ -51,6 +53,7 @@ export default function CallPageClient() {
     }
   }, [status])
 
+  // Timer for connected call
   useEffect(() => {
     let interval: NodeJS.Timeout
     if (status === 'Connected') {
@@ -69,6 +72,7 @@ export default function CallPageClient() {
 
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-black font-sans text-white">
+      {/* Header */}
       <div className="absolute top-0 left-0 z-30 flex w-full items-center justify-between bg-gradient-to-b from-black/80 to-transparent p-6">
         <button
           onClick={() => router.back()}
@@ -87,6 +91,7 @@ export default function CallPageClient() {
         </button>
       </div>
 
+      {/* Video / Placeholder */}
       <div className="relative flex flex-1 items-center justify-center bg-gray-950">
         <div
           className={`relative h-full w-full overflow-hidden transition-all duration-700 ${
@@ -114,12 +119,14 @@ export default function CallPageClient() {
             </div>
           )}
 
+          {/* Small overlay */}
           <div className="absolute top-24 right-6 z-20 h-44 w-32 overflow-hidden rounded-2xl border border-white/20 bg-gray-800 shadow-2xl">
             <div className="flex h-full w-full items-center justify-center bg-gray-700">
               <User className="h-6 w-6 text-gray-500" />
             </div>
           </div>
 
+          {/* Controls */}
           <div className="absolute bottom-10 left-0 z-40 flex w-full flex-col items-center justify-center gap-6">
             {status === 'Connected' && (
               <div className="rounded-full border border-white/10 bg-black/40 px-4 py-1 font-mono text-sm backdrop-blur-md">

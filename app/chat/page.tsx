@@ -2,108 +2,188 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-
-type Message = {
-  id: number
-  user: string
-  text: string
-  timestamp: string
-}
+import { useChat } from '@/context/ChatContext'
+import {
+  Send,
+  Trash2,
+  Moon,
+  Sun,
+  User,
+  Bot,
+  MoreHorizontal,
+} from 'lucide-react'
 
 export default function ChatPage() {
-  const [messages, setMessages] = useState<Message[]>([
-    { id: 1, user: 'Alice', text: 'Hello!', timestamp: '10:00 AM' },
-    { id: 2, user: 'Bob', text: 'Hi there!', timestamp: '10:01 AM' },
-  ])
+  const { messages, addMessage, clearMessages } = useChat()
   const [input, setInput] = useState('')
   const [darkMode, setDarkMode] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  const scrollToBottom = () => {
+  const scrollToBottom = () =>
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }
 
-  useEffect(() => {
-    scrollToBottom()
-  }, [messages])
+  useEffect(() => scrollToBottom(), [messages])
 
   const sendMessage = () => {
     if (!input.trim()) return
-    const newMsg: Message = {
-      id: messages.length + 1,
+
+    const newMsg = {
+      id: Date.now(),
       user: 'You',
       text: input,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestamp: new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
     }
-    setMessages((prev) => [...prev, newMsg])
+    addMessage(newMsg)
     setInput('')
 
-    // Mock "other user" response after 1 second
     setTimeout(() => {
-      const reply: Message = {
-        id: messages.length + 2,
+      addMessage({
+        id: Date.now() + 1,
         user: 'Bot',
-        text: `You said: "${input}"`,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      }
-      setMessages((prev) => [...prev, reply])
+        text: `I'm a simulation! You said: "${input}"`,
+        timestamp: new Date().toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      })
     }, 1000)
   }
 
   return (
-    <div className={`${darkMode ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-900'} min-h-screen flex flex-col`}>
-      {/* Header */}
-      <div className="p-4 flex justify-between items-center border-b border-gray-300 dark:border-gray-700">
-        <h1 className="text-xl font-bold">Chat Room</h1>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setDarkMode(!darkMode)} className="px-2 py-1 rounded border">
-            {darkMode ? 'Light' : 'Dark'}
+    <div
+      className={`flex h-screen flex-col transition-colors duration-300 ${
+        darkMode ? 'bg-[#0B141A] text-white' : 'bg-[#F0F2F5] text-gray-900'
+      }`}
+    >
+      <header
+        className={`z-10 flex items-center justify-between px-6 py-4 shadow-sm ${
+          darkMode
+            ? 'border-b border-gray-700 bg-[#202C33]'
+            : 'border-b border-gray-200 bg-white'
+        }`}
+      >
+        <div className="flex items-center gap-4">
+          <div className="relative">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white">
+              <Bot size={24} />
+            </div>
+            <span className="absolute right-0 bottom-0 h-3 w-3 rounded-full border-2 border-white bg-green-500"></span>
+          </div>
+          <div>
+            <h1 className="text-lg font-bold">Support Bot</h1>
+            <p className="text-xs font-medium text-green-500">Online</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setDarkMode(!darkMode)}
+            className={`rounded-full p-2 transition-colors ${
+              darkMode
+                ? 'text-yellow-400 hover:bg-gray-700'
+                : 'text-gray-600 hover:bg-gray-100'
+            }`}
+          >
+            {darkMode ? <Sun size={20} /> : <Moon size={20} />}
           </button>
-          <button onClick={() => setMessages([])} className="px-2 py-1 rounded border text-red-600">
-            Clear
+          <button
+            onClick={clearMessages}
+            className="rounded-full p-2 text-red-500 transition-colors hover:bg-red-50"
+            title="Clear Chat"
+          >
+            <Trash2 size={20} />
+          </button>
+          <button className="rounded-full p-2 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700">
+            <MoreHorizontal size={20} />
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-2">
-        <AnimatePresence initial={false}>
-          {messages.map((msg) => (
-            <motion.div
-              key={msg.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
-              className={`p-2 rounded max-w-xs break-words ${
-                msg.user === 'You'
-                  ? 'bg-blue-500 text-white self-end'
-                  : 'bg-gray-300 dark:bg-gray-700 text-black self-start'
-              }`}
-            >
-              <div className="text-sm font-medium">{msg.user}</div>
-              <div>{msg.text}</div>
-              <div className="text-xs text-gray-500 mt-1">{msg.timestamp}</div>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-        <div ref={messagesEndRef} />
-      </div>
+      <main className="flex-1 space-y-4 overflow-y-auto p-4 md:p-6">
+        <div className="mx-auto flex max-w-4xl flex-col space-y-4">
+          <AnimatePresence initial={false}>
+            {messages.length === 0 ? (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="flex flex-col items-center justify-center pt-20 text-center"
+              >
+                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/30">
+                  <User className="text-blue-600 dark:text-blue-400" />
+                </div>
+                <h3 className="text-lg font-semibold">No messages yet</h3>
+                <p className="max-w-xs text-sm text-gray-500 dark:text-gray-400">
+                  Send a message to start a real-time conversation.
+                </p>
+              </motion.div>
+            ) : (
+              messages.map((msg) => {
+                const isYou = msg.user === 'You'
+                return (
+                  <motion.div
+                    key={msg.id}
+                    initial={{ opacity: 0, scale: 0.9, x: isYou ? 20 : -20 }}
+                    animate={{ opacity: 1, scale: 1, x: 0 }}
+                    className={`flex ${isYou ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div
+                      className={`group relative max-w-[80%] rounded-2xl px-4 py-2.5 shadow-sm md:max-w-md ${
+                        isYou
+                          ? 'rounded-tr-none bg-blue-600 text-white'
+                          : darkMode
+                            ? 'rounded-tl-none bg-[#202C33] text-white'
+                            : 'rounded-tl-none border border-gray-100 bg-white text-gray-800'
+                      }`}
+                    >
+                      <p className="text-sm leading-relaxed">{msg.text}</p>
+                      <div
+                        className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
+                          isYou ? 'text-blue-100' : 'text-gray-400'
+                        }`}
+                      >
+                        {msg.timestamp}
+                        {isYou && <span className="text-xs">✓✓</span>}
+                      </div>
+                    </div>
+                  </motion.div>
+                )
+              })
+            )}
+          </AnimatePresence>
+          <div ref={messagesEndRef} />
+        </div>
+      </main>
 
-      {/* Input */}
-      <div className="p-4 border-t border-gray-300 dark:border-gray-700 flex gap-2">
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
-          placeholder="Type a message..."
-          className="flex-1 rounded border px-3 py-2 focus:outline-none"
-        />
-        <button onClick={sendMessage} className="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">
-          Send
-        </button>
-      </div>
+      <footer
+        className={`p-4 ${darkMode ? 'bg-[#202C33]' : 'border-t border-gray-200 bg-white'}`}
+      >
+        <div className="mx-auto flex max-w-4xl items-center gap-3">
+          <div
+            className={`flex flex-1 items-center rounded-xl px-4 py-1 transition-all focus-within:ring-2 focus-within:ring-blue-500/50 ${
+              darkMode ? 'bg-[#2A3942]' : 'bg-gray-100'
+            }`}
+          >
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
+              placeholder="Type a message..."
+              className="w-full bg-transparent py-3 text-sm placeholder-gray-500 focus:outline-none"
+            />
+          </div>
+          <button
+            onClick={sendMessage}
+            disabled={!input.trim()}
+            className="rounded-xl bg-blue-600 p-3 text-white transition-all hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-500/30 active:scale-95 disabled:opacity-50 disabled:hover:bg-blue-600"
+          >
+            <Send size={20} />
+          </button>
+        </div>
+      </footer>
     </div>
   )
 }

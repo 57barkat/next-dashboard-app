@@ -1,139 +1,178 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams, useRouter } from 'next/navigation'
 import Image from 'next/image'
+import {
+  Mic,
+  MicOff,
+  Video,
+  VideoOff,
+  PhoneOff,
+  Phone,
+  ChevronLeft,
+  MoreVertical,
+  User,
+  Maximize2,
+} from 'lucide-react'
 import placeholder from '@/public/call-placeholder.jpg'
 
 export default function CallPage() {
-  const [callStatus, setCallStatus] = useState<'Idle' | 'Ringing' | 'Connected' | 'Ended'>('Idle')
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const user = searchParams.get('user') || 'User'
+
+  const [status, setStatus] = useState<
+    'Idle' | 'Ringing' | 'Connected' | 'Ended'
+  >('Idle')
   const [isMuted, setIsMuted] = useState(false)
   const [isVideoOn, setIsVideoOn] = useState(true)
   const [timer, setTimer] = useState(0)
-  const intervalRef = useRef<number | null>(null)
+  const [ringingAnimation, setRingingAnimation] = useState(false)
 
-  // Start Call
-  const startCall = () => {
-    setCallStatus('Ringing')
-    setTimer(0)
-
-    setTimeout(() => {
-      setCallStatus('Connected')
-    }, 2000)
-  }
-
-  // End Call
-  const endCall = () => {
-    setCallStatus('Ended')
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current)
-      intervalRef.current = null
-    }
-  }
-
-  // Timer effect
   useEffect(() => {
-    if (callStatus === 'Connected') {
-      intervalRef.current = window.setInterval(() => {
-        setTimer((t) => t + 1)
-      }, 1000)
+    if (status === 'Ringing') {
+      const timeout = setTimeout(() => setStatus('Connected'), 3000)
+      return () => clearTimeout(timeout)
     }
+  }, [status])
 
+  useEffect(() => {
+    let interval: number
+    if (status === 'Ringing') {
+      interval = window.setInterval(() => {
+        setRingingAnimation((prev) => !prev)
+      }, 500)
+    }
     return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current)
-        intervalRef.current = null
-      }
+      if (interval) clearInterval(interval)
     }
-  }, [callStatus])
+  }, [status])
 
-  // Auto-reset after call ended
   useEffect(() => {
-    if (callStatus === 'Ended') {
-      const resetTimeout = setTimeout(() => {
-        setCallStatus('Idle')
-        setTimer(0)
-      }, 3000)
-
-      return () => clearTimeout(resetTimeout)
+    let interval: NodeJS.Timeout
+    if (status === 'Connected') {
+      interval = setInterval(() => setTimer((t) => t + 1), 1000)
     }
-  }, [callStatus])
+    return () => clearInterval(interval)
+  }, [status])
 
-  // Format timer
   const formatTime = (sec: number) => {
-    const m = Math.floor(sec / 60).toString().padStart(2, '0')
+    const m = Math.floor(sec / 60)
+      .toString()
+      .padStart(2, '0')
     const s = (sec % 60).toString().padStart(2, '0')
     return `${m}:${s}`
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-100 p-4 space-y-6">
-      <h1 className="text-2xl font-bold">Call Simulation</h1>
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-black font-sans text-white">
+      <div className="absolute top-0 left-0 z-30 flex w-full items-center justify-between bg-gradient-to-b from-black/80 to-transparent p-6">
+        <button
+          onClick={() => router.back()}
+          className="rounded-full p-2 transition-colors hover:bg-white/10"
+        >
+          <ChevronLeft className="h-7 w-7" />
+        </button>
+        <div className="text-center">
+          <p className="text-xs font-semibold tracking-widest text-gray-400 uppercase">
+            {status === 'Connected' ? 'Secure Call' : 'Connecting'}
+          </p>
+          <h2 className="text-lg font-bold">{user}</h2>
+        </div>
+        <button className="rounded-full p-2 transition-colors hover:bg-white/10">
+          <MoreVertical className="h-7 w-7" />
+        </button>
+      </div>
 
-      {/* Call Screen */}
-      <div className="relative w-full max-w-md bg-black rounded-xl overflow-hidden shadow-lg transition-all duration-500">
-        {/* Video / Placeholder */}
-        <div className="relative w-full h-64">
-          {callStatus === 'Connected' && isVideoOn ? (
+      <div className="relative flex flex-1 items-center justify-center bg-gray-950">
+        <div
+          className={`relative h-full w-full overflow-hidden transition-all duration-700 ${status === 'Ringing' && ringingAnimation ? 'scale-105 blur-sm' : 'scale-100'}`}
+        >
+          {status === 'Connected' && isVideoOn ? (
             <Image
               src={placeholder}
               alt="Video Feed"
-              className="object-cover w-full h-full animate-pulse"
               fill
+              className="object-cover"
               priority
             />
           ) : (
-            <div className="w-full h-64 flex items-center justify-center bg-gray-800 text-white text-lg">
-              {callStatus === 'Ringing' ? 'Ringing...' : 'Video Off'}
+            <div className="flex h-full w-full flex-col items-center justify-center space-y-4 bg-gray-900">
+              <div className="flex h-32 w-32 items-center justify-center rounded-full border border-blue-500/30 bg-blue-600/10">
+                <User className="h-16 w-16 text-blue-400" />
+              </div>
+              <p className="text-sm font-medium text-gray-400">
+                {status === 'Ringing' ? 'Calling...' : 'Camera is off'}
+              </p>
             </div>
           )}
-        </div>
 
-        {/* Call Status */}
-        <div className="absolute top-2 left-2 bg-black/60 text-white px-3 py-1 rounded-lg text-sm transition-all duration-300">
-          {callStatus}
-        </div>
-
-        {/* Timer */}
-        {callStatus === 'Connected' && (
-          <div className="absolute top-2 right-2 bg-black/60 text-white px-3 py-1 rounded-lg text-sm transition-all duration-300">
-            {formatTime(timer)}
+          <div className="absolute top-24 right-6 z-20 h-44 w-32 overflow-hidden rounded-2xl border border-white/20 bg-gray-800 shadow-2xl">
+            <div className="flex h-full w-full items-center justify-center bg-gray-700">
+              <User className="h-6 w-6 text-gray-500" />
+            </div>
           </div>
-        )}
-      </div>
 
-      {/* Controls */}
-      <div className="flex flex-wrap gap-4 justify-center">
-        <button
-          onClick={startCall}
-          disabled={callStatus === 'Connected' || callStatus === 'Ringing'}
-          className="px-4 py-2 rounded bg-green-600 text-white disabled:opacity-50 hover:bg-green-700 transition-colors"
-        >
-          Start Call
-        </button>
+          <div className="absolute bottom-10 left-0 z-40 flex w-full flex-col items-center justify-center gap-6">
+            {status === 'Connected' && (
+              <div className="rounded-full border border-white/10 bg-black/40 px-4 py-1 font-mono text-sm backdrop-blur-md">
+                {formatTime(timer)}
+              </div>
+            )}
 
-        <button
-          onClick={() => setIsMuted((m) => !m)}
-          disabled={callStatus !== 'Connected'}
-          className="px-4 py-2 rounded bg-yellow-500 text-white disabled:opacity-50 hover:bg-yellow-600 transition-colors"
-        >
-          {isMuted ? 'Unmute' : 'Mute'}
-        </button>
+            <div className="flex items-center gap-4 rounded-3xl border border-white/10 bg-black/20 p-4 shadow-2xl backdrop-blur-xl">
+              {status === 'Idle' || status === 'Ended' ? (
+                <button
+                  onClick={() => setStatus('Ringing')}
+                  className="group flex flex-col items-center gap-2"
+                >
+                  <div className="rounded-full bg-green-500 p-5 shadow-lg shadow-green-500/40 transition-all hover:scale-110 hover:bg-green-600">
+                    <Phone className="h-8 w-8" />
+                  </div>
+                </button>
+              ) : (
+                <>
+                  <button
+                    onClick={() => setIsMuted(!isMuted)}
+                    className={`rounded-full border p-4 transition-all ${isMuted ? 'border-white bg-white text-black' : 'border-white/20 bg-white/10 hover:bg-white/20'}`}
+                  >
+                    {isMuted ? (
+                      <MicOff className="h-6 w-6" />
+                    ) : (
+                      <Mic className="h-6 w-6" />
+                    )}
+                  </button>
 
-        <button
-          onClick={() => setIsVideoOn((v) => !v)}
-          disabled={callStatus !== 'Connected'}
-          className="px-4 py-2 rounded bg-blue-600 text-white disabled:opacity-50 hover:bg-blue-700 transition-colors"
-        >
-          {isVideoOn ? 'Video Off' : 'Video On'}
-        </button>
+                  <button
+                    onClick={() => setIsVideoOn(!isVideoOn)}
+                    className={`rounded-full border p-4 transition-all ${!isVideoOn ? 'border-white bg-white text-black' : 'border-white/20 bg-white/10 hover:bg-white/20'}`}
+                  >
+                    {!isVideoOn ? (
+                      <VideoOff className="h-6 w-6" />
+                    ) : (
+                      <Video className="h-6 w-6" />
+                    )}
+                  </button>
 
-        <button
-          onClick={endCall}
-          disabled={callStatus === 'Idle' || callStatus === 'Ended'}
-          className="px-4 py-2 rounded bg-red-600 text-white disabled:opacity-50 hover:bg-red-700 transition-colors"
-        >
-          End Call
-        </button>
+                  <button
+                    onClick={() => {
+                      setStatus('Ended')
+                      setTimer(0)
+                    }}
+                    className="rounded-full bg-red-500 p-5 shadow-lg shadow-red-500/40 transition-all hover:scale-110 hover:bg-red-600 active:rotate-90"
+                  >
+                    <PhoneOff className="h-7 w-7" />
+                  </button>
+
+                  <button className="rounded-full border border-white/20 bg-white/10 p-4 transition-all hover:bg-white/20">
+                    <Maximize2 className="h-6 w-6" />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   )

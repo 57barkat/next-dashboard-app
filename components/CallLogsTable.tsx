@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Phone } from 'lucide-react'
 
 export type CallLog = {
   id: number
@@ -18,6 +20,7 @@ type Props = {
 const ITEMS_PER_PAGE = 10
 
 export default function CallLogsTable({ data }: Props) {
+  const router = useRouter()
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All')
   const [currentPage, setCurrentPage] = useState(1)
 
@@ -27,90 +30,98 @@ export default function CallLogsTable({ data }: Props) {
       : data.filter((item) => item.status === statusFilter)
 
   const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE)
-
   const paginatedData = filteredData.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
   )
 
   return (
-    <div className="rounded-xl bg-white p-4 shadow">
-      {/* Filter */}
-      <div className="mb-4 flex items-center gap-2">
-        <label className="text-sm font-medium">Filter:</label>
+    <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-800">
+      <div className="flex flex-col gap-4 border-b border-gray-100 p-6 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800">
+        <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+          Call History
+        </h2>
         <select
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value as StatusFilter)
             setCurrentPage(1)
           }}
-          className="rounded border px-2 py-1 text-sm"
+          className="rounded-lg border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
         >
-          <option value="All">All</option>
+          <option value="All">All Statuses</option>
           <option value="Connected">Connected</option>
           <option value="Missed">Missed</option>
         </select>
       </div>
 
-      {/* Table */}
-      <table className="w-full border-collapse">
-        <thead>
-          <tr className="border-b text-left text-sm text-gray-500">
-            <th className="py-2">User</th>
-            <th>Status</th>
-            <th>Duration</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {paginatedData.map((log) => (
-            <tr
-              key={log.id}
-              className="border-b text-sm transition hover:bg-gray-50"
-            >
-              <td className="py-2">{log.user}</td>
-              <td>
-                <span
-                  className={`rounded-full px-2 py-1 text-xs ${
-                    log.status === 'Connected'
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-red-100 text-red-700'
-                  }`}
-                >
-                  {log.status}
-                </span>
-              </td>
-              <td>{log.duration}</td>
-              <td>
-                <button
-                  title="View details"
-                  className="text-blue-600 hover:underline"
-                >
-                  View
-                </button>
-              </td>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-gray-50 text-xs text-gray-500 uppercase dark:bg-gray-900/50 dark:text-gray-400">
+            <tr>
+              <th className="px-6 py-4">User</th>
+              <th className="px-6 py-4">Status</th>
+              <th className="px-6 py-4">Duration</th>
+              <th className="px-6 py-4 text-right">Action</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+            {paginatedData.map((log) => (
+              <tr
+                key={log.id}
+                className="group transition-colors hover:bg-gray-50/50 dark:hover:bg-gray-700/30"
+              >
+                <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">
+                  {log.user}
+                </td>
+                <td className="px-6 py-4">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                      log.status === 'Connected'
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+                        : 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400'
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${log.status === 'Connected' ? 'bg-emerald-500' : 'bg-rose-500'}`}
+                    />
+                    {log.status}
+                  </span>
+                </td>
+                <td className="px-6 py-4 text-gray-600 dark:text-gray-400">
+                  {log.duration}
+                </td>
+                <td className="px-6 py-4 text-right">
+                  <button
+                    onClick={() => router.push(`/call?user=${log.user}`)}
+                    className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition-all hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-500/20 active:scale-95"
+                  >
+                    <Phone size={14} />
+                    Call Back
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-      {/* Pagination */}
-      <div className="mt-4 flex justify-between text-sm">
-        <span>
-          Page {currentPage} of {totalPages}
-        </span>
-        <div className="space-x-2">
+      <div className="flex items-center justify-between border-t border-gray-100 p-6 dark:border-gray-800">
+        <p className="text-sm text-gray-500">
+          Showing page {currentPage} of {totalPages}
+        </p>
+        <div className="flex gap-2">
           <button
             disabled={currentPage === 1}
             onClick={() => setCurrentPage((p) => p - 1)}
-            className="rounded border px-2 py-1 disabled:opacity-50"
+            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800"
           >
-            Prev
+            Previous
           </button>
           <button
             disabled={currentPage === totalPages}
             onClick={() => setCurrentPage((p) => p + 1)}
-            className="rounded border px-2 py-1 disabled:opacity-50"
+            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800"
           >
             Next
           </button>

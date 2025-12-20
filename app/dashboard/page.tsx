@@ -1,20 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Header from '@/components/Header'
 import StatCard from '@/components/StatCard'
-import CallLogsTable from '@/components/CallLogsTable'
+import CallLogsTable, { CallLog } from '@/components/CallLogsTable'
 import { fetchUserStats, fetchCallLogs } from '@/lib/api'
 
 interface UserStat {
   label: string
   value: number
-}
-
-interface CallLog {
-  id: number
-  user: string
-  status: 'Connected' | 'Missed'
-  duration: string
 }
 
 export default function DashboardPage() {
@@ -43,35 +37,50 @@ export default function DashboardPage() {
     fetchData()
   }, [])
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-lg text-gray-700">Loading dashboard...</p>
-      </div>
-    )
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center">
-        <p className="text-lg text-red-600">{error}</p>
-      </div>
-    )
-  }
-
   return (
-    <div className="space-y-6 p-6">
-      <h1 className="text-2xl font-bold">Dashboard</h1>
+    <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
+      <Header />
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {userStats.map((stat) => (
-          <StatCard key={stat.label} {...stat} />
-        ))}
-      </div>
+      <main className="space-y-6 p-4 md:p-6">
+        {loading ? (
+          <div className="flex flex-col items-center justify-center space-y-4">
+            <p className="text-lg text-gray-700 dark:text-gray-300">
+              Loading dashboard...
+            </p>
+            <div className="flex space-x-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="h-20 w-32 animate-pulse rounded bg-gray-200 dark:bg-gray-700"
+                ></div>
+              ))}
+            </div>
+          </div>
+        ) : error ? (
+          <div className="flex flex-col items-center justify-center">
+            <p className="text-lg text-red-600">{error}</p>
+          </div>
+        ) : (
+          <>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+              Dashboard
+            </h1>
 
-      {/* Call Logs Table */}
-      <CallLogsTable data={callLogs} />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {userStats.map((stat) => (
+                <StatCard key={stat.label} {...stat} />
+              ))}
+            </div>
+
+            <div className="mt-6">
+              <h2 className="mb-2 text-xl font-semibold text-gray-900 dark:text-white">
+                Recent Call Logs
+              </h2>
+              <CallLogsTable data={callLogs} />
+            </div>
+          </>
+        )}
+      </main>
     </div>
   )
 }

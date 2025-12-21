@@ -59,7 +59,7 @@ export default function ChatPage() {
       }`}
     >
       <header
-        className={`z-10 flex items-center justify-between px-6 py-4 shadow-sm ${
+        className={`fixed top-0 left-0 z-20 flex w-full items-center justify-between px-6 py-4 shadow-sm ${
           darkMode
             ? 'border-b border-gray-700 bg-[#202C33]'
             : 'border-b border-gray-200 bg-white'
@@ -102,8 +102,8 @@ export default function ChatPage() {
         </div>
       </header>
 
-      <main className="flex-1 space-y-4 overflow-y-auto p-4 md:p-6">
-        <div className="mx-auto flex max-w-4xl flex-col space-y-4">
+      <main className="flex-1 overflow-y-auto pt-20 pb-24">
+        <div className="mx-auto flex max-w-4xl flex-col space-y-4 px-4 md:px-0">
           <AnimatePresence initial={false}>
             {messages.length === 0 ? (
               <motion.div
@@ -158,9 +158,11 @@ export default function ChatPage() {
       </main>
 
       <footer
-        className={`p-4 ${darkMode ? 'bg-[#202C33]' : 'border-t border-gray-200 bg-white'}`}
+        className={`fixed bottom-0 left-0 z-20 w-full p-4 ${
+          darkMode ? 'bg-[#202C33]' : 'border-t border-gray-200 bg-white'
+        }`}
       >
-        <div className="mx-auto flex max-w-4xl items-center gap-3">
+        <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 md:px-0">
           <div
             className={`flex flex-1 items-center rounded-xl px-4 py-1 transition-all focus-within:ring-2 focus-within:ring-blue-500/50 ${
               darkMode ? 'bg-[#2A3942]' : 'bg-gray-100'
